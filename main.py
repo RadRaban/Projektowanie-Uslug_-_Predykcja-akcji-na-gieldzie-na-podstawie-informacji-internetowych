@@ -23,7 +23,6 @@ def get_news(keyword: str, limit: int = 5, language: str = "en") -> NewsAnalysis
     )
 
     articles = newsapi_data + eventregistry_data
-    print(articles)
 
     unique_articles = []
     seen_urls = set()
@@ -44,8 +43,6 @@ def get_news(keyword: str, limit: int = 5, language: str = "en") -> NewsAnalysis
 
     articles_json = json.dumps(unique_articles, ensure_ascii=False)
 
-    print(articles_json)
-
     prompt = f"""
     Przeanalizuj artykuły znalezione dla tematu: {keyword}.
 
@@ -58,5 +55,3 @@ def get_news(keyword: str, limit: int = 5, language: str = "en") -> NewsAnalysis
 
     response = news_agent.run(prompt)
     return response.content
-
-print(get_news("AI", limit=30, language="en"))

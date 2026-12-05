@@ -1,6 +1,6 @@
 import dotenv
 from agno.agent import Agent
-from agno.models.xai import xAI
+from agno.models.google import Gemini
 
 from models.article import NewsAnalysis
 
@@ -8,7 +8,7 @@ dotenv.load_dotenv()
 
 news_agent = Agent(
     name="NewsAPIAgent",
-    model=xAI(id="grok-4.20"),
+    model=Gemini(id="gemini-3.5-flash-lite"),
     output_schema=NewsAnalysis,
     instructions=[
         "Analizuj wyłącznie artykuły przekazane przez aplikację.",

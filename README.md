@@ -7,7 +7,7 @@
 Przykład
 ```
 NEWS_API_KEY=123          <- klucz z newsapi.org
-XAI_API_KEY=123           <- klucz api do modelu groka
+GOOGLE_API_KEY=123        <- darmowy klucz API Gemini z Google AI Studio
 EVENT_REGISTRY_API_KEY=123          <- klucz api z newsapi.ai
 ```
 
