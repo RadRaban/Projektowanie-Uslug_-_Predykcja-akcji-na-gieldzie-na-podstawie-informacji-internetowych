@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>News Intelligence</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0b1020;
+            --panel: #12182b;
+            --panel-2: #171e35;
+            --accent: #78a9ff;
+            --text: #edf2ff;
+            --muted: #aab4cf;
+            --danger: #ff8b8b;
+            --border: #293250;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, #18254a 0, var(--bg) 38%);
+            color: var(--text);
+            font-family: Inter, Segoe UI, sans-serif;
+        }
+        main { max-width: 1050px; margin: 0 auto; padding: 42px 20px 70px; }
+        h1 { margin: 0 0 8px; font-size: clamp(2rem, 6vw, 4.2rem); letter-spacing: -0.05em; }
+        .subtitle { color: var(--muted); margin: 0 0 28px; }
+        .search {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) 150px 120px auto;
+            gap: 12px;
+            background: rgba(18, 24, 43, 0.92);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 18px 60px rgba(0, 0, 0, 0.24);
+        }
+        label { color: var(--muted); font-size: 0.82rem; display: grid; gap: 7px; }
+        input, select, button {
+            width: 100%;
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text);
+            padding: 0 12px;
+            font: inherit;
+        }
+        button {
+            align-self: end;
+            border: 0;
+            background: var(--accent);
+            color: #091020;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        button:hover { filter: brightness(1.08); }
+        .error {
+            margin-top: 18px;
+            border: 1px solid rgba(255, 139, 139, 0.35);
+            background: rgba(255, 139, 139, 0.08);
+            color: var(--danger);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+        .results { margin-top: 32px; }
+        .results-header { display: flex; justify-content: space-between; align-items: end; margin-bottom: 14px; }
+        .results-header h2 { margin: 0; }
+        .count { color: var(--muted); }
+        .event {
+            background: rgba(18, 24, 43, 0.92);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin: 14px 0;
+            padding: 20px;
+        }
+        .event h3 { margin: 4px 0 8px; font-size: 1.35rem; }
+        .category {
+            display: inline-block;
+            color: #091020;
+            background: var(--accent);
+            border-radius: 999px;
+            padding: 5px 9px;
+            font-size: 0.76rem;
+            font-weight: 800;
+        }
+        .summary { color: #d2daef; line-height: 1.65; }
+        .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .facts, .unclear { border-radius: 12px; padding: 14px; background: rgba(255, 255, 255, 0.025); }
+        .facts h4, .unclear h4 { margin: 0 0 8px; }
+        ul { margin: 0; padding-left: 20px; line-height: 1.55; }
+        .articles { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .article { display: block; color: var(--accent); text-decoration: none; margin: 8px 0; }
+        .article span { color: var(--muted); font-size: 0.85rem; }
+        @media (max-width: 760px) {
+            .search { grid-template-columns: 1fr; }
+            .columns { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>News Intelligence</h1>
+    <p class="subtitle">Analiza informacji z NewsAPI i Event Registry z wykorzystaniem Gemini.</p>
+
+    <form class="search" method="post">
+        <label>Fraza wyszukiwania
+            <input name="keyword" value="{{ keyword }}" placeholder="np. NVIDIA, giełda, sztuczna inteligencja" required>
+        </label>
+        <label>Język NewsAPI
+            <select name="language">
+                <option value="en" {% if language == "en" %}selected{% endif %}>Angielski</option>
+                <option value="pl" {% if language == "pl" %}selected{% endif %}>Polski</option>
+                <option value="de" {% if language == "de" %}selected{% endif %}>Niemiecki</option>
+                <option value="fr" {% if language == "fr" %}selected{% endif %}>Francuski</option>
+                <option value="es" {% if language == "es" %}selected{% endif %}>Hiszpański</option>
+            </select>
+        </label>
+        <label>Limit
+            <input name="limit" type="number" min="1" max="30" value="{{ limit }}">
+        </label>
+        <button type="submit">Analizuj</button>
+    </form>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if analysis is not none %}
+        <section class="results">
+            <div class="results-header">
+                <h2>Wyniki dla „{{ keyword }}”</h2>
+                <span class="count">{{ analysis.events|length }} wydarzeń</span>
+            </div>
+
+            {% if analysis.events|length == 0 %}
+                <div class="event">Nie znaleziono artykułów pasujących do tego kryterium.</div>
+            {% endif %}
+
+            {% for event in analysis.events %}
+                <article class="event">
+                    <span class="category">{{ event.category }}</span>
+                    <h3>{{ event.title }}</h3>
+                    <p class="summary">{{ event.summary }}</p>
+                    <div class="columns">
+                        <div class="facts">
+                            <h4>Potwierdzone informacje</h4>
+                            {% if event.confirmed_facts %}
+                                <ul>{% for fact in event.confirmed_facts %}<li>{{ fact }}</li>{% endfor %}</ul>
+                            {% else %}
+                                <span class="count">Brak</span>
+                            {% endif %}
+                        </div>
+                        <div class="unclear">
+                            <h4>Niejasne lub niepotwierdzone</h4>
+                            {% if event.unclear_information %}
+                                <ul>{% for fact in event.unclear_information %}<li>{{ fact }}</li>{% endfor %}</ul>
+                            {% else %}
+                                <span class="count">Brak</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="articles">
+                        <strong>Artykuły źródłowe</strong>
+                        {% for article in event.articles %}
+                            <a class="article" href="{{ article.url }}" target="_blank" rel="noopener noreferrer">
+                                {{ article.title }}
+                                {% if article.source %}<span>— {{ article.source }}</span>{% endif %}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+</main>
+</body>
+</html>

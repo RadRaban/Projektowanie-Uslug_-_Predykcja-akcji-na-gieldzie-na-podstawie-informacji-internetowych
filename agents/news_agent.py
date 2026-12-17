@@ -53,7 +53,9 @@ INSTRUCTIONS = [
 
 news_agent = Agent(
     name="NewsAPIAgent",
+
     model=Gemini(id="gemini-3.5-flash"),
+
     output_schema=NewsAnalysis,
     instructions=INSTRUCTIONS,
     debug_mode=True,

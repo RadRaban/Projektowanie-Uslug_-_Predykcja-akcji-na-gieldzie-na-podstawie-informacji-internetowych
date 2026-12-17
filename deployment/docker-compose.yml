@@ -1,0 +1,11 @@
+services:
+  news-intelligence:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: news-intelligence
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - "127.0.0.1:5000:5000"
