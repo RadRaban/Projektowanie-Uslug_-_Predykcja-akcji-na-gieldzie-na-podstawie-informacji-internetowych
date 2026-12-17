@@ -218,3 +218,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lokalna baza newsów
+data/
+
+# Wygenerowane raporty
+reports/
+
+# Osobne repozytorium (lokalne)
+agent-platform/

@@ -5,13 +5,17 @@ import dotenv
 
 dotenv.load_dotenv()
 
+# Maksymalna liczba artykułów na jedno zapytanie (limit obu API to 100).
+MAX_PAGE_SIZE = 100
+
+
 def search_newsapi(query: str, language: str = "en", page_size: int = 10) -> str:
     api_key = os.getenv("NEWS_API_KEY")
 
     if not api_key:
         raise ValueError("NEWS_API_KEY not set")
 
-    page_size = max(1, min(page_size, 5))
+    page_size = max(1, min(page_size, MAX_PAGE_SIZE))
 
     response = httpx.get(
         "https://newsapi.org/v2/everything",
@@ -34,6 +38,9 @@ def search_newsapi(query: str, language: str = "en", page_size: int = 10) -> str
     articles = []
 
     for item in data.get("articles", []):
+        # NewsAPI zwraca usunięte artykuły jako "[Removed]".
+        if not item.get("url") or item.get("title") == "[Removed]":
+            continue
         articles.append({
             "source_api": "newsapi",
             "source": (item.get("source") or {}).get("name"),
@@ -48,18 +55,24 @@ def search_newsapi(query: str, language: str = "en", page_size: int = 10) -> str
 
     return json.dumps(articles, ensure_ascii=False)
 
-def search_eventregistry(query: str, page_size: int = 10) -> str:
+def search_eventregistry(
+    query: str, page_size: int = 10, keyword_loc: str = "title"
+) -> str:
+    """keyword_loc: gdzie musi wystąpić słowo kluczowe - "title" (tylko
+    tytuł, mniej artykułów niezwiązanych z tematem), "body" lub "title,body".
+    """
     api_key = os.getenv("EVENT_REGISTRY_API_KEY")
 
     if not api_key:
         raise ValueError("EVENT_REGISTRY_API_KEY not set")
 
-    page_size = max(1, min(page_size, 5))
+    page_size = max(1, min(page_size, MAX_PAGE_SIZE))
 
     response = httpx.get(
         "https://eventregistry.org/api/v1/article/getArticles",
         params={
             "keyword": query,
+            "keywordLoc": keyword_loc,
             "articlesPage": 1,
             "articlesCount": page_size,
             "articlesSortBy": "date",
@@ -74,7 +87,7 @@ def search_eventregistry(query: str, page_size: int = 10) -> str:
     data = response.json()
 
     article_data = data.get("articles") or {}
-    results = (article_data.get("results") or [])[:30]
+    results = article_data.get("results") or []
 
     articles = []
 
